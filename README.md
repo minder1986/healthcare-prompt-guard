@@ -45,6 +45,29 @@ This explicitly sends two fixed prompts to the hosted Guard endpoint. It may con
 
 The fixtures exercise application logic. They cannot estimate detection accuracy, false positives, clinical safety or regulatory compliance. A passing input check also says nothing about whether an agent should have permission to act. For that separate question, see the [invoice permissions lab](https://github.com/minder1986/invoice-agent-permissions).
 
+## Where the decision belongs
+
+```mermaid
+flowchart TD
+    Q["Fictional appointment question"] --> S{"Screening response"}
+    S -->|Enforce and clear| M["Call the local model once"]
+    S -->|Flagged| B["Block"]
+    S -->|Detect only| O["Pause for review"]
+    S -->|Missing or unavailable| H["Hold the request"]
+```
+
+I would show the service owner the outage case first. A receptionist still needs a way to help the caller when screening is unavailable. A fallback can display a fixed booking contact without forwarding the message to a model. The exercise stops at the decision so teams can choose their own fallback.
+
+**Reproducible check.** The five default examples make one model call in total. [The tests](guard.test.mjs) separately exercise the request format, timeout handling and non-JSON responses with a fake transport. A successful fixture run leaves live service behaviour unverified.
+
+| Symptom | What I would check |
+| --- | --- |
+| Every prompt stops, including opening hours | Compare the mode and decision fields with the expected response contract |
+| A service error appears as a valid pass | Check the HTTP status before trusting the response body |
+| Model calls exceed one in the five examples | Inspect the call site and replay the timeout and detect-only tests |
+
+[Automated checks](https://github.com/minder1986/healthcare-prompt-guard/actions)
+
 ---
 
 [Chris MINDER](https://github.com/minder1986) · Independent educational project, adapted with AI assistance from my healthcare screening demo. No vendor endorsement is implied.
